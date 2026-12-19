@@ -95,7 +95,7 @@
         <span class="sr-only">Actions</span>
       </div>
       {% for contact in contacts %}
-        <article class="person">
+        <article class="person" id="person-{{ contact.Id }}">
           {% if not archived_view %}
             <label class="check">
               <input type="checkbox" name="contact_id" value="{{ contact.Id }}" form="print-form" checked>
@@ -129,7 +129,7 @@
             {% endif %}
           </div>
           <div class="person-actions">
-            <a class="icon-button" href="{{ url_for('edit_contact', contact_id=contact.Id) }}" aria-label="Edit {{ contact.Name }}" title="Edit">{{ pencil() }}</a>
+            <a class="icon-button edit-link" href="{{ url_for('edit_contact', contact_id=contact.Id) }}" data-edit="{{ contact.Id }}" aria-label="Edit {{ contact.Name }}" title="Edit">{{ pencil() }}</a>
             {% if archived_view %}
               <form method="post" action="{{ url_for('restore_contact', contact_id=contact.Id) }}">
                 <button class="icon-button" type="submit" aria-label="Restore {{ contact.Name }}" title="Restore">{{ restore_arrow() }}</button>
@@ -352,5 +352,211 @@ if (exportButton && csvDialog) {
   });
   document.getElementById("csv-close").addEventListener("click", () => csvDialog.close());
 }
+</script>
+<dialog id="edit-dialog" aria-labelledby="edit-dialog-title" data-current-year="{{ current_year }}">
+  <h2 id="edit-dialog-title">Edit address</h2>
+  <p class="lede">Update the address, or the years a card arrived.</p>
+  <div class="errors" id="edit-errors" role="alert" hidden></div>
+  <div class="form-layout">
+    <form id="address-form" method="post" autocomplete="off">
+      <div class="fields">
+        <label class="field" for="name">Name
+          <input id="name" name="name" required>
+        </label>
+        <label class="field" for="line1">Street
+          <input id="line1" name="line1" placeholder="Optional for now">
+        </label>
+        <label class="field" for="line2">Apartment or line 2
+          <input id="line2" name="line2" placeholder="Optional">
+        </label>
+        <div class="split-3">
+          <label class="field" for="city">City
+            <input id="city" name="city" placeholder="Optional">
+          </label>
+          <label class="field" for="region">State
+            <input id="region" name="region">
+          </label>
+          <label class="field" for="postal_code">ZIP
+            <input id="postal_code" name="postal_code" placeholder="Optional">
+          </label>
+        </div>
+        <label class="field" for="country">Country
+          <input id="country" name="country" placeholder="United States">
+        </label>
+        <div class="field">
+          <span id="years-label">Years a card arrived</span>
+          <div class="tag-box" role="group" aria-labelledby="years-label">
+            <div id="year-tag-list"></div>
+            <input id="year-entry" type="number" inputmode="numeric" min="{{ earliest_year }}" max="{{ current_year }}" step="1" placeholder="Add a year" aria-label="Add a year" autocomplete="off">
+            <button type="button" class="secondary year-add" id="year-add">Add</button>
+          </div>
+          <input type="hidden" id="years" name="years" value="">
+        </div>
+        <p class="hint">Enter a year from {{ earliest_year }} through {{ current_year }}. Click × to remove it.</p>
+        <label class="field" for="notes">Notes
+          <textarea id="notes" name="notes"></textarea>
+        </label>
+        <div class="form-actions">
+          <button class="primary" type="submit">Save address</button>
+          <button class="text-button" type="button" id="edit-cancel">Cancel</button>
+        </div>
+      </div>
+    </form>
+    <aside class="aside">
+      <h2>Label</h2>
+      <div class="label-preview">
+        <div id="label-preview-text">The label preview will appear here.</div>
+      </div>
+      <p class="hint">This is the block that will be printed. A United States country line is left off.</p>
+    </aside>
+  </div>
+</dialog>
+<script src="{{ url_for('static', filename='form.js') }}"></script>
+<script>
+const editDialog = document.getElementById("edit-dialog");
+const editForm = document.getElementById("address-form");
+const editErrors = document.getElementById("edit-errors");
+const editCancel = document.getElementById("edit-cancel");
+const scrollKey = "christmas-cards-scroll";
+
+function showListToast(message) {
+  if (typeof showToast === "function") {
+    showToast(message);
+    return;
+  }
+  const previous = document.getElementById("toast");
+  if (previous) previous.remove();
+  const toast = document.createElement("div");
+  toast.id = "toast";
+  toast.className = "toast";
+  toast.setAttribute("role", "status");
+  toast.tabIndex = -1;
+  toast.textContent = message;
+  document.body.append(toast);
+  toast.focus({ preventScroll: true });
+  window.setTimeout(() => {
+    if (toast.isConnected) toast.remove();
+  }, 4000);
+}
+
+function restoreListScroll() {
+  const saved = sessionStorage.getItem(scrollKey);
+  if (saved === null) return;
+  sessionStorage.removeItem(scrollKey);
+  window.scrollTo(0, Number(saved));
+}
+
+function showEditErrors(errors) {
+  editErrors.replaceChildren();
+  const list = document.createElement("ul");
+  errors.forEach((error) => {
+    const item = document.createElement("li");
+    item.textContent = error;
+    list.append(item);
+  });
+  editErrors.append(list);
+  editErrors.hidden = false;
+}
+
+function updatePersonRow(article, data) {
+  article.querySelector("h2").textContent = data.name;
+  const who = article.querySelector(".who");
+  who.querySelectorAll("p").forEach((paragraph) => paragraph.remove());
+  if (data.has_address) {
+    const address = document.createElement("p");
+    address.append(data.street_line, document.createElement("br"), data.city_line);
+    who.append(address);
+  } else {
+    const missing = document.createElement("p");
+    missing.className = "missing";
+    missing.textContent = "No address yet";
+    who.append(missing);
+  }
+  if (data.notes) {
+    const notes = document.createElement("p");
+    notes.className = "notes";
+    notes.textContent = data.notes;
+    who.append(notes);
+  }
+  const years = article.querySelector(".years");
+  if (years) {
+    fillYearRow(years, {
+      name: data.name,
+      years: data.received_years,
+      current_year: Number(editDialog.dataset.currentYear),
+    });
+  }
+  const editLink = article.querySelector(".edit-link");
+  if (editLink) editLink.setAttribute("aria-label", `Edit ${data.name}`);
+  const checkbox = article.querySelector('input[name="contact_id"]');
+  if (checkbox) checkbox.nextElementSibling.textContent = `Include ${data.name}`;
+  const archive = article.querySelector(".archive-form button");
+  if (archive) archive.setAttribute("aria-label", `Archive ${data.name}`);
+  const restore = article.querySelector('form[action*="/restore"] button');
+  if (restore) restore.setAttribute("aria-label", `Restore ${data.name}`);
+}
+
+async function openEditor(contactId) {
+  const response = await fetch(`/contacts/${contactId}/edit`, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("edit failed");
+  const data = await response.json();
+  editErrors.hidden = true;
+  editErrors.replaceChildren();
+  fillAddressForm(data);
+  editDialog.dataset.contactId = String(data.id);
+  editDialog.dataset.originalName = data.name;
+  editDialog.showModal();
+  document.getElementById("name").focus();
+}
+
+document.querySelectorAll(".edit-link").forEach((link) => {
+  link.addEventListener("click", async (event) => {
+    event.preventDefault();
+    try {
+      await openEditor(link.dataset.edit);
+    } catch {
+      window.location = link.href;
+    }
+  });
+});
+
+if (editForm && editDialog) {
+  editForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const scrollY = window.scrollY;
+    const yearEntry = document.getElementById("year-entry");
+    if (yearEntry && yearEntry.value.trim()) addYearFromEntry();
+    try {
+      const response = await fetch(editForm.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new FormData(editForm),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        showEditErrors(data.errors || ["The address could not be saved."]);
+        return;
+      }
+      editDialog.close();
+      const article = document.getElementById(`person-${data.id}`);
+      if (article && data.name === editDialog.dataset.originalName) {
+        updatePersonRow(article, data);
+        showListToast(data.message);
+        window.scrollTo(0, scrollY);
+        return;
+      }
+      sessionStorage.setItem(scrollKey, String(scrollY));
+      window.location.reload();
+    } catch {
+      editForm.submit();
+    }
+  });
+  editCancel.addEventListener("click", () => editDialog.close());
+  editDialog.addEventListener("close", () => {
+    document.getElementById("year-entry").value = "";
+  });
+}
+
+restoreListScroll();
 </script>
 {% endblock %}

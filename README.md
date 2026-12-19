@@ -43,7 +43,8 @@ Add someone with **Add someone**. A name is required. The street, city, and ZIP 
 **Received** is the years a card arrived from that person.
 
 - **Add 2026** (or whichever year it is) records this year on that row and does not move the page.
-- Other years are tags on the edit screen. A year can be this year or up to ten years earlier. Click the × on a tag to remove it.
+- Other years are tags in the edit box. A year can be this year or up to ten years earlier. Click the × on a tag to remove it.
+- The pencil opens that box on the list. Save or Cancel closes it and leaves the list where you had scrolled.
 - Click a year chip on the list to remove that year.
 
 The archive button takes someone off the mailing list. Open **Archived** to review those entries and restore one. There is no delete.

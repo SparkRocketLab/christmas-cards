@@ -61,12 +61,22 @@ def test_add_edit_toggle_search_and_delete(client):
     assert "Zoe Abbot" in searched
     assert "The Chen Family" not in searched
 
+    home = client.get("/").get_data(as_text=True)
+    assert 'id="edit-dialog"' in home
+    assert "edit-link" in home
+
     edit_form = client.get("/contacts/1/edit").get_data(as_text=True)
     assert 'value="The Chen Family"' in edit_form
     assert 'aria-label="Remove 2024"' in edit_form
     assert 'aria-label="Remove 2026"' in edit_form
     assert 'placeholder="Add a year"' in edit_form
     assert "<strong>The Chen Family</strong>" in edit_form
+
+    edit_data = client.get("/contacts/1/edit", headers={"Accept": "application/json"})
+    assert edit_data.status_code == 200
+    assert edit_data.json["name"] == "The Chen Family"
+    assert edit_data.json["years"] == "2024, 2026"
+    assert edit_data.json["notes"] == "neighbors"
 
     edited = client.post(
         "/contacts/1",
@@ -83,6 +93,32 @@ def test_add_edit_toggle_search_and_delete(client):
     )
     assert "The Chen Household" in edited.get_data(as_text=True)
     assert "50 Birch Ave" in edited.get_data(as_text=True)
+
+    json_edit = client.post(
+        "/contacts/1",
+        data={
+            "name": "The Chen Household",
+            "line1": "52 Birch Ave",
+            "city": "Ann Arbor",
+            "region": "MI",
+            "postal_code": "48104",
+            "years": "2024, 2026",
+            "notes": "neighbors",
+        },
+        headers={"Accept": "application/json"},
+    )
+    assert json_edit.status_code == 200
+    assert json_edit.json["message"] == "Updated The Chen Household."
+    assert json_edit.json["line1"] == "52 Birch Ave"
+    assert "52 Birch Ave" in client.get("/").get_data(as_text=True)
+
+    invalid = client.post(
+        "/contacts/1",
+        data={"name": "  ", "line1": "52 Birch Ave", "city": "Ann Arbor", "postal_code": "48104"},
+        headers={"Accept": "application/json"},
+    )
+    assert invalid.status_code == 400
+    assert invalid.json["errors"] == ["A name is required."]
 
     cleared = client.post(
         "/contacts/1/years",

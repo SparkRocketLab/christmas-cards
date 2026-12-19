@@ -99,6 +99,8 @@ def create_app(database_url: str | None = None) -> Flask:
     @app.get("/contacts/<int:contact_id>/edit")
     def edit_contact(contact_id: int):
         contact = _find(contact_id)
+        if wants_json():
+            return contact_edit_payload(contact)
         return render_contact_form(
             heading="Edit address",
             intro="Update the address, or the years a card arrived.",
@@ -113,6 +115,8 @@ def create_app(database_url: str | None = None) -> Flask:
         current = _find(contact_id)
         contact, errors = contact_from_form(request.form, contact_id=contact_id, archived=current.Archived)
         if errors or contact is None:
+            if wants_json():
+                return {"errors": errors}, 400
             return (
                 render_contact_form(
                     heading="Edit address",
@@ -125,7 +129,12 @@ def create_app(database_url: str | None = None) -> Flask:
                 400,
             )
         saved = _book().update_contact(contact)
-        flash(f"Updated {saved.Name}.")
+        message = f"Updated {saved.Name}."
+        if wants_json():
+            payload = contact_edit_payload(saved)
+            payload["message"] = message
+            return payload
+        flash(message)
         return redirect(url_for("archive" if saved.Archived else "index"))
 
     @app.post("/contacts/<int:contact_id>/archive")
@@ -269,6 +278,7 @@ def render_index(error: str | None = None, status: int = 200, archived_view: boo
         selected_year=year,
         card_years=card_years,
         current_year=current_year,
+        earliest_year=current_year - 10,
         total=len(everyone),
         received_count=received_count,
         error=error,
@@ -483,6 +493,27 @@ def draft_from_contact(contact: Contact) -> dict:
     draft["years"] = ", ".join(str(year) for year in contact.ReceivedYears)
     draft["notes"] = contact.Notes
     return draft
+
+
+def contact_edit_payload(contact: Contact) -> dict:
+    payload = draft_from_contact(contact)
+    payload.update(
+        {
+            "id": contact.Id,
+            "action": url_for("update_contact", contact_id=contact.Id),
+            "archived": contact.Archived,
+            "has_address": contact.HasAddress,
+            "street_line": contact.StreetLine,
+            "city_line": contact.CityLine,
+            "preview_lines": contact.LabelLines,
+            "received_years": list(contact.ReceivedYears),
+        }
+    )
+    return payload
+
+
+def wants_json() -> bool:
+    return request.accept_mimetypes.best_match(["text/html", "application/json"]) == "application/json"
 
 
 def draft_from_address(address: MailingAddress) -> dict:
