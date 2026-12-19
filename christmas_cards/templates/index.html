@@ -29,9 +29,12 @@
         {% endif %}
       {% endif %}
     </div>
-    {% if not archived_view %}
-      <a class="primary" href="{{ url_for('new_contact') }}">Add someone</a>
-    {% endif %}
+    <div class="title-actions">
+      <button type="button" class="secondary" id="export-csv">Export CSV</button>
+      {% if not archived_view %}
+        <a class="primary" href="{{ url_for('new_contact') }}">Add someone</a>
+      {% endif %}
+    </div>
   </div>
 
   {% if error %}
@@ -302,5 +305,52 @@ document.addEventListener("submit", async (event) => {
     form.submit();
   }
 });
+</script>
+<dialog id="csv-dialog" aria-labelledby="csv-dialog-title">
+  <h2 id="csv-dialog-title">Copy as CSV</h2>
+  <p class="hint">Copy this and paste it into ChatGPT.</p>
+  <textarea id="csv-text" readonly aria-label="CSV export"></textarea>
+  <div class="form-actions">
+    <button type="button" class="primary" id="csv-copy">Copy</button>
+    <button type="button" class="secondary" id="csv-close">Close</button>
+  </div>
+</dialog>
+<script>
+const exportButton = document.getElementById("export-csv");
+const csvDialog = document.getElementById("csv-dialog");
+const csvText = document.getElementById("csv-text");
+const csvCopy = document.getElementById("csv-copy");
+
+if (exportButton && csvDialog) {
+  exportButton.addEventListener("click", async () => {
+    const params = new URLSearchParams(location.search);
+    {% if archived_view %}
+    params.set("archived", "yes");
+    {% endif %}
+    csvText.value = "Preparing the list…";
+    csvDialog.showModal();
+    try {
+      const response = await fetch(`/export.csv?${params.toString()}`);
+      if (!response.ok) throw new Error("export failed");
+      csvText.value = await response.text();
+      csvText.focus();
+      csvText.select();
+    } catch {
+      csvText.value = "The list could not be exported.";
+    }
+  });
+  csvCopy.addEventListener("click", async () => {
+    csvText.focus();
+    csvText.select();
+    try {
+      await navigator.clipboard.writeText(csvText.value);
+    } catch {
+      document.execCommand("copy");
+    }
+    csvCopy.textContent = "Copied";
+    window.setTimeout(() => { csvCopy.textContent = "Copy"; }, 2000);
+  });
+  document.getElementById("csv-close").addEventListener("click", () => csvDialog.close());
+}
 </script>
 {% endblock %}

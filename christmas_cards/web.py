@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import csv
 import re
 from datetime import datetime
+from io import StringIO
 from pathlib import Path
 
-from flask import Flask, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Flask, Response, abort, current_app, flash, redirect, render_template, request, url_for
 
 from christmas_cards.book import AddressBook
 from christmas_cards.database import resolve_database_url, sqlite_file
@@ -36,6 +38,12 @@ def create_app(database_url: str | None = None) -> Flask:
     @app.get("/")
     def index():
         return render_index()
+
+    @app.get("/export.csv")
+    def export_csv():
+        archived = request.args.get("archived") == "yes"
+        payload = contacts_csv(filtered_contacts(archived=archived))
+        return Response(payload, mimetype="text/csv; charset=utf-8")
 
     @app.get("/archive")
     def archive():
@@ -209,15 +217,7 @@ def create_app(database_url: str | None = None) -> Flask:
 
 
 def render_index(error: str | None = None, status: int = 200, archived_view: bool = False):
-    query = request.args.get("q", "")
-    received_filter = request.args.get("received", "any")
-    if received_filter not in {"yes", "no"}:
-        received_filter = "any"
-    year_text = request.args.get("year", "").strip()
-    year = int(year_text) if year_text.isdigit() else None
-    if year is not None:
-        received_filter = "any"
-    received = None if year is not None else {"yes": True, "no": False}.get(received_filter)
+    query, received_filter, year, received = list_filters()
     book = _book()
     everyone = book.list_contacts(archived=archived_view)
     contacts = book.list_contacts(query=query, year=year, received=received, archived=archived_view)
@@ -241,6 +241,33 @@ def render_index(error: str | None = None, status: int = 200, archived_view: boo
         archived_view=archived_view,
     )
     return body, status
+
+
+def list_filters() -> tuple[str, str, int | None, bool | None]:
+    query = request.args.get("q", "")
+    received_filter = request.args.get("received", "any")
+    if received_filter not in {"yes", "no"}:
+        received_filter = "any"
+    year_text = request.args.get("year", "").strip()
+    year = int(year_text) if year_text.isdigit() else None
+    if year is not None:
+        received_filter = "any"
+    received = None if year is not None else {"yes": True, "no": False}.get(received_filter)
+    return query, received_filter, year, received
+
+
+def filtered_contacts(*, archived: bool) -> list[Contact]:
+    query, _, year, received = list_filters()
+    return _book().list_contacts(query=query, year=year, received=received, archived=archived)
+
+
+def contacts_csv(contacts: list[Contact]) -> str:
+    buffer = StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(["Name", "Address"])
+    for contact in contacts:
+        writer.writerow([contact.Name, contact.AddressSummary if contact.HasAddress else ""])
+    return buffer.getvalue()
 
 
 def render_contact_form(

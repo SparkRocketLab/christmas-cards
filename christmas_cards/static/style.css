@@ -93,6 +93,23 @@ main { flex: 1; padding: 1.25rem 0 2rem; }
   gap: 1rem;
   flex-wrap: wrap;
 }
+.title-actions { display: flex; gap: 0.6rem; align-items: center; }
+#csv-dialog {
+  border: 0;
+  border-radius: 0.8rem;
+  padding: 1.1rem 1.2rem 1.2rem;
+  width: min(42rem, calc(100vw - 2rem));
+  box-shadow: 0 16px 40px rgba(36, 28, 20, 0.2);
+}
+#csv-dialog::backdrop { background: rgba(36, 28, 20, 0.45); }
+#csv-dialog h2 { margin-bottom: 0.35rem; }
+#csv-text {
+  width: 100%;
+  min-height: 16rem;
+  margin: 0.75rem 0 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
 .lede { margin: 0.3rem 0 0; color: #5e564c; }
 
 .tools {

@@ -305,3 +305,33 @@ def test_the_year_box_only_accepts_the_last_ten_years(client):
         )
         assert response.status_code == 400
         assert f"A card year must be from {earliest} through {latest}." in response.get_data(as_text=True)
+
+
+def test_csv_export_opens_from_the_list_and_quotes_commas(client):
+    page = client.get("/").get_data(as_text=True)
+    assert 'id="export-csv"' in page
+    assert 'id="csv-dialog"' in page
+
+    client.post(
+        "/contacts",
+        data={
+            "name": "Ada, Quinn",
+            "line1": "12 Maple St",
+            "line2": "Apt 2",
+            "city": "Troy",
+            "region": "MI",
+            "postal_code": "48083",
+            "notes": "front porch",
+            "years": "2024, 2026",
+        },
+    )
+
+    exported = client.get("/export.csv")
+    text = exported.get_data(as_text=True)
+
+    assert exported.status_code == 200
+    assert exported.mimetype == "text/csv"
+    assert text.startswith("Name,Address\n")
+    assert '"Ada, Quinn","12 Maple St, Apt 2, Troy, MI 48083"' in text
+    assert "front porch" not in text
+    assert "2024" not in text
