@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Backup · Christmas Cards{% endblock %}
+{% block body %}
+<section class="panel">
+  <h1>Backup</h1>
+  <p class="lede">Save a copy of the address book, or restore one from a file.</p>
+  <nav class="action-menu" aria-label="Backup">
+    <a class="menu-row" href="{{ url_for('export_backup') }}">
+      <span>
+        <strong>Export database</strong>
+        <small>Download christmas-cards.db with every name, address, card year, note, archived person, and the return address.</small>
+      </span>
+      <span class="menu-go" aria-hidden="true">›</span>
+    </a>
+    <details class="menu-details">
+      <summary class="menu-row">
+        <span>
+          <strong>Import database</strong>
+          <small>Replace the current address book with a file you exported earlier.</small>
+        </span>
+        <span class="menu-go" aria-hidden="true">›</span>
+      </summary>
+      <form class="backup-form" method="post" action="{{ url_for('import_backup') }}" enctype="multipart/form-data">
+        <p class="hint">Export first if you want to keep what is here now.</p>
+        <label class="field" for="database">Database file
+          <input id="database" type="file" name="database" accept=".db,application/vnd.sqlite3,application/x-sqlite3">
+        </label>
+        <label class="check-row" for="replace">
+          <input id="replace" type="checkbox" name="replace" value="yes">
+          <span>Replace the current address book</span>
+        </label>
+        <div class="form-actions">
+          <button class="primary" type="submit">Import database</button>
+        </div>
+      </form>
+    </details>
+  </nav>
+</section>
+{% endblock %}

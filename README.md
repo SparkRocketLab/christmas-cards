@@ -50,6 +50,8 @@ The archive button takes someone off the mailing list. Open **Archived** to revi
 
 **Return address** is the address printed on return labels. Unlike a recipient, it needs a street, city, and ZIP.
 
+**Backup** is a menu of two actions. **Export database** saves the whole address book as a SQLite file named `christmas-cards.db`. That file includes names, addresses, card years, notes, archived people, and the return address. **Import database** replaces the current address book with a file you exported earlier. Confirm the replacement before importing. Export first if you want to keep what is already saved.
+
 Check the people you want, then **Print address labels**. People are checked by default. **Print return labels** repeats your return address. Both downloads are PDFs.
 
 ### Print settings
@@ -98,6 +100,7 @@ flowchart TD
   CLI --> Labels["Avery 5160 PDF"]
   Web --> Labels
   CLI --> Backup["Database file"]
+  Web --> Backup
   Backup --> DB
 ```
 

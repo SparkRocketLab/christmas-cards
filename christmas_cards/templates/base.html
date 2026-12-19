@@ -21,6 +21,7 @@
         <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Addresses</a>
         <a href="{{ url_for('archive') }}" {% if request.endpoint == 'archive' %}aria-current="page"{% endif %}>Archived</a>
         <a href="{{ url_for('return_address') }}" {% if request.endpoint == 'return_address' %}aria-current="page"{% endif %}>Return address</a>
+        <a href="{{ url_for('backup') }}" {% if request.endpoint == 'backup' %}aria-current="page"{% endif %}>Backup</a>
       </nav>
     </div>
   </header>

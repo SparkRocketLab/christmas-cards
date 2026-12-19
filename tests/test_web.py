@@ -335,3 +335,108 @@ def test_csv_export_opens_from_the_list_and_quotes_commas(client):
     assert '"Ada, Quinn","12 Maple St, Apt 2, Troy, MI 48083"' in text
     assert "front porch" not in text
     assert "2024" not in text
+
+
+def test_backup_page_exports_the_database_file(client):
+    home = client.get("/").get_data(as_text=True)
+    assert 'href="/backup"' in home
+
+    page = client.get("/backup").get_data(as_text=True)
+    assert 'class="action-menu"' in page
+    assert "Export database" in page
+    assert "Import database" in page
+    assert 'name="database"' in page
+
+    client.post(
+        "/contacts",
+        data={
+            "name": "The Chen Family",
+            "line1": "48 Birch Ave",
+            "city": "Ann Arbor",
+            "region": "MI",
+            "postal_code": "48104",
+            "years": "2026",
+            "notes": "page 3",
+        },
+    )
+
+    exported = client.get("/backup/export")
+    assert exported.status_code == 200
+    assert exported.mimetype == "application/vnd.sqlite3"
+    assert "attachment" in exported.headers["Content-Disposition"]
+    assert "christmas-cards.db" in exported.headers["Content-Disposition"]
+    assert exported.data.startswith(b"SQLite format 3\x00")
+    assert b"The Chen Family" in exported.data
+    assert b"page 3" in exported.data
+
+
+def test_import_replaces_the_address_book_from_an_exported_file(client, tmp_path):
+    from io import BytesIO
+
+    client.post(
+        "/contacts",
+        data={
+            "name": "The Chen Family",
+            "line1": "48 Birch Ave",
+            "city": "Ann Arbor",
+            "postal_code": "48104",
+            "years": "2024",
+        },
+    )
+    exported = client.get("/backup/export")
+    backup = tmp_path / "christmas-cards.db"
+    backup.write_bytes(exported.data)
+
+    client.post(
+        "/contacts",
+        data={
+            "name": "Zoe Abbot",
+            "line1": "9 Oak St",
+            "city": "Troy",
+            "postal_code": "48083",
+        },
+    )
+    client.post("/contacts/1/archive")
+
+    missing_file = client.post("/backup/import", data={"replace": "yes"}, follow_redirects=True)
+    assert "Choose a database file to import." in missing_file.get_data(as_text=True)
+    assert "Zoe Abbot" in client.get("/").get_data(as_text=True)
+
+    unconfirmed = client.post(
+        "/backup/import",
+        data={"database": (BytesIO(backup.read_bytes()), "christmas-cards.db")},
+        follow_redirects=True,
+    )
+    assert "Confirm that import replaces the current address book." in unconfirmed.get_data(as_text=True)
+    assert "Zoe Abbot" in client.get("/").get_data(as_text=True)
+
+    imported = client.post(
+        "/backup/import",
+        data={
+            "replace": "yes",
+            "database": (BytesIO(backup.read_bytes()), "christmas-cards.db"),
+        },
+        follow_redirects=True,
+    )
+    body = imported.get_data(as_text=True)
+    assert "Imported the address book." in body
+    assert "The Chen Family" in body
+    assert "Zoe Abbot" not in body
+    assert "2024" in body
+
+
+def test_import_rejects_a_file_that_is_not_a_database(client):
+    from io import BytesIO
+
+    client.post("/contacts", data={"name": "Ada Quinn"})
+    rejected = client.post(
+        "/backup/import",
+        data={
+            "replace": "yes",
+            "database": (BytesIO(b"not a database"), "notes.txt"),
+        },
+        follow_redirects=True,
+    )
+
+    assert "That file is not a Christmas Cards database." in rejected.get_data(as_text=True)
+    assert "Ada Quinn" in client.get("/").get_data(as_text=True)

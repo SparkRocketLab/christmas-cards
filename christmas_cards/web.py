@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import csv
 import re
+import tempfile
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
 
 from flask import Flask, Response, abort, current_app, flash, redirect, render_template, request, url_for
 
+from christmas_cards.backup import BACKUP_FILENAME, import_database, snapshot_bytes
 from christmas_cards.book import AddressBook
 from christmas_cards.database import resolve_database_url, sqlite_file
 from christmas_cards.domain import Contact, MailingAddress
@@ -30,6 +32,7 @@ def create_app(database_url: str | None = None) -> Flask:
     app.config["DATABASE_PATH"] = str(sqlite_file(url) or url)
     app.config["TEMPLATES_AUTO_RELOAD"] = True
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+    app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
 
     @app.context_processor
     def inject_database() -> dict[str, str]:
@@ -48,6 +51,37 @@ def create_app(database_url: str | None = None) -> Flask:
     @app.get("/archive")
     def archive():
         return render_index(archived_view=True)
+
+    @app.get("/backup")
+    def backup():
+        return render_template("backup.html")
+
+    @app.get("/backup/export")
+    def export_backup():
+        payload = snapshot_bytes(_book())
+        response = Response(payload, mimetype="application/vnd.sqlite3")
+        response.headers["Content-Disposition"] = f'attachment; filename="{BACKUP_FILENAME}"'
+        return response
+
+    @app.post("/backup/import")
+    def import_backup():
+        uploaded = request.files.get("database")
+        if uploaded is None or not uploaded.filename:
+            flash("Choose a database file to import.")
+            return redirect(url_for("backup"))
+        if request.form.get("replace") != "yes":
+            flash("Confirm that import replaces the current address book.")
+            return redirect(url_for("backup"))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / BACKUP_FILENAME
+            uploaded.save(path)
+            try:
+                import_database(_book(), path)
+            except ValueError as error:
+                flash(str(error))
+                return redirect(url_for("backup"))
+        flash("Imported the address book.")
+        return redirect(url_for("index"))
 
     @app.get("/contacts/new")
     def new_contact():
