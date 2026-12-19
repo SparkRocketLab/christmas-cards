@@ -75,12 +75,23 @@ class AddressBook:
     def __init__(self, database_url: str) -> None:
         self._database_url = database_url
         migrate(database_url)
+        self._connect()
+
+    def _connect(self) -> None:
         self._engine = create_engine(
-            database_url,
+            self._database_url,
             connect_args={"check_same_thread": False},
             poolclass=NullPool,
         )
         self._sessions = sessionmaker(bind=self._engine, expire_on_commit=False)
+
+    def close(self) -> None:
+        self._engine.dispose()
+
+    def reopen(self) -> None:
+        self.close()
+        migrate(self._database_url)
+        self._connect()
 
     @property
     def DatabaseUrl(self) -> str:
