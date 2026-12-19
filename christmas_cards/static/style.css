@@ -72,9 +72,25 @@ p { overflow-wrap: anywhere; }
   font-family: "Iowan Old Style", Palatino, Georgia, serif;
   font-weight: 600;
 }
-.site-header nav { display: flex; gap: 1rem; }
-.site-header nav a { color: inherit; }
-.site-header nav a[aria-current="page"] { text-decoration-thickness: 2px; }
+.site-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  background: rgba(10, 28, 22, 0.28);
+  border-radius: 0.75rem;
+}
+.site-menu a {
+  color: inherit;
+  text-decoration: none;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.55rem;
+}
+.site-menu a:hover { background: rgba(243, 239, 228, 0.12); }
+.site-menu a[aria-current="page"] {
+  background: #f3efe4;
+  color: #1e3d32;
+}
 
 main { flex: 1; padding: 1.25rem 0 2rem; }
 

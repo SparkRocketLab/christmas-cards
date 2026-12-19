@@ -346,6 +346,8 @@ def test_backup_page_exports_the_database_file(client):
     assert "Export database" in page
     assert "Import database" in page
     assert 'name="database"' in page
+    home = client.get("/").get_data(as_text=True)
+    assert 'class="site-menu"' in home
 
     client.post(
         "/contacts",

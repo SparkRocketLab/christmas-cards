@@ -17,7 +17,7 @@
           <small>Addresses and labels</small>
         </span>
       </a>
-      <nav>
+      <nav class="site-menu" aria-label="Main">
         <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Addresses</a>
         <a href="{{ url_for('archive') }}" {% if request.endpoint == 'archive' %}aria-current="page"{% endif %}>Archived</a>
         <a href="{{ url_for('return_address') }}" {% if request.endpoint == 'return_address' %}aria-current="page"{% endif %}>Return address</a>
