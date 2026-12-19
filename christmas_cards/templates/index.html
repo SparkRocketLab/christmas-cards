@@ -316,6 +316,37 @@ document.addEventListener("submit", async (event) => {
   </div>
 </dialog>
 <script>
+let lockedScrollY = 0;
+
+function lockBackgroundScroll() {
+  lockedScrollY = window.scrollY;
+  document.documentElement.classList.add("dialog-open");
+  document.body.style.top = `-${lockedScrollY}px`;
+}
+
+function unlockBackgroundScroll() {
+  document.documentElement.classList.remove("dialog-open");
+  document.body.style.top = "";
+  window.scrollTo(0, lockedScrollY);
+}
+
+function backgroundScrollLocked() {
+  return document.documentElement.classList.contains("dialog-open");
+}
+
+document.addEventListener("wheel", (event) => {
+  if (!document.querySelector("dialog[open]")) return;
+  if (event.target.closest("dialog")) return;
+  event.preventDefault();
+}, { passive: false });
+
+document.addEventListener("touchmove", (event) => {
+  if (!document.querySelector("dialog[open]")) return;
+  if (event.target.closest("dialog")) return;
+  event.preventDefault();
+}, { passive: false });
+</script>
+<script>
 const exportButton = document.getElementById("export-csv");
 const csvDialog = document.getElementById("csv-dialog");
 const csvText = document.getElementById("csv-text");
@@ -328,6 +359,7 @@ if (exportButton && csvDialog) {
     params.set("archived", "yes");
     {% endif %}
     csvText.value = "Preparing the list…";
+    lockBackgroundScroll();
     csvDialog.showModal();
     try {
       const response = await fetch(`/export.csv?${params.toString()}`);
@@ -351,6 +383,7 @@ if (exportButton && csvDialog) {
     window.setTimeout(() => { csvCopy.textContent = "Copy"; }, 2000);
   });
   document.getElementById("csv-close").addEventListener("click", () => csvDialog.close());
+  csvDialog.addEventListener("close", unlockBackgroundScroll);
 }
 </script>
 <dialog id="edit-dialog" aria-labelledby="edit-dialog-title" data-current-year="{{ current_year }}">
@@ -505,6 +538,7 @@ async function openEditor(contactId) {
   fillAddressForm(data);
   editDialog.dataset.contactId = String(data.id);
   editDialog.dataset.originalName = data.name;
+  lockBackgroundScroll();
   editDialog.showModal();
   document.getElementById("name").focus();
 }
@@ -523,7 +557,7 @@ document.querySelectorAll(".edit-link").forEach((link) => {
 if (editForm && editDialog) {
   editForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const scrollY = window.scrollY;
+    const scrollY = backgroundScrollLocked() ? lockedScrollY : window.scrollY;
     const yearEntry = document.getElementById("year-entry");
     if (yearEntry && yearEntry.value.trim()) addYearFromEntry();
     try {
@@ -554,6 +588,7 @@ if (editForm && editDialog) {
   editCancel.addEventListener("click", () => editDialog.close());
   editDialog.addEventListener("close", () => {
     document.getElementById("year-entry").value = "";
+    unlockBackgroundScroll();
   });
 }
 

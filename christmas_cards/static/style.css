@@ -1,5 +1,11 @@
 *, *::before, *::after { box-sizing: border-box; }
 
+html:has(dialog[open]),
+html.dialog-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -10,6 +16,18 @@ body {
   font-family: "Avenir Next", "Segoe UI", sans-serif;
   font-size: 1rem;
   line-height: 1.45;
+}
+
+body:has(dialog[open]),
+html.dialog-open body {
+  overflow: hidden;
+}
+
+html.dialog-open body {
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
 }
 
 h1, h2, .brand strong {
@@ -121,6 +139,10 @@ main { flex: 1; padding: 1.25rem 0 2rem; }
   width: min(52rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow: auto;
+  overscroll-behavior: contain;
+}
+#csv-dialog {
+  overscroll-behavior: contain;
 }
 #csv-dialog::backdrop, #edit-dialog::backdrop { background: rgba(36, 28, 20, 0.45); }
 #csv-dialog h2, #edit-dialog h2 { margin-bottom: 0.35rem; }
