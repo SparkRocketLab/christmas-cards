@@ -64,6 +64,8 @@ def test_add_edit_toggle_search_and_delete(client):
     home = client.get("/").get_data(as_text=True)
     assert 'id="edit-dialog"' in home
     assert "edit-link" in home
+    assert 'id="edit-dismiss"' in home
+    assert 'aria-label="Cancel editing"' in home
 
     edit_form = client.get("/contacts/1/edit").get_data(as_text=True)
     assert 'value="The Chen Family"' in edit_form

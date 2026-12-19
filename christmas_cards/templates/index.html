@@ -387,7 +387,10 @@ if (exportButton && csvDialog) {
 }
 </script>
 <dialog id="edit-dialog" aria-labelledby="edit-dialog-title" data-current-year="{{ current_year }}">
-  <h2 id="edit-dialog-title">Edit address</h2>
+  <div class="dialog-head">
+    <h2 id="edit-dialog-title">Edit address</h2>
+    <button type="button" class="dialog-close" id="edit-dismiss" aria-label="Cancel editing" title="Cancel">×</button>
+  </div>
   <p class="lede">Update the address, or the years a card arrived.</p>
   <div class="errors" id="edit-errors" role="alert" hidden></div>
   <div class="form-layout">
@@ -450,6 +453,7 @@ const editDialog = document.getElementById("edit-dialog");
 const editForm = document.getElementById("address-form");
 const editErrors = document.getElementById("edit-errors");
 const editCancel = document.getElementById("edit-cancel");
+const editDismiss = document.getElementById("edit-dismiss");
 const scrollKey = "christmas-cards-scroll";
 
 function showListToast(message) {
@@ -586,6 +590,7 @@ if (editForm && editDialog) {
     }
   });
   editCancel.addEventListener("click", () => editDialog.close());
+  editDismiss.addEventListener("click", () => editDialog.close());
   editDialog.addEventListener("close", () => {
     document.getElementById("year-entry").value = "";
     unlockBackgroundScroll();
