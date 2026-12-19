@@ -78,9 +78,11 @@ cards labels --output labels.pdf
 cards labels --output labels.pdf --id 1 --id 4 --skip 3
 cards return-address --name "Your Name" --line1 "1 Main St" --city Troy --region MI --postal 48083
 cards return-labels --output return-labels.pdf --count 30 --skip 0
+cards export --output christmas-cards.db
+cards import --input christmas-cards.db --replace
 ```
 
-`--year` on `add` can be repeated. On `edit`, the years you pass replace the ones already stored. `labels` prints every active person unless you pass `--id` or `--year`. `cards --help` and `cards <command> --help` list the rest of the options.
+`--year` on `add` can be repeated. On `edit`, the years you pass replace the ones already stored. `labels` prints every active person unless you pass `--id` or `--year`. `export` writes the SQLite database. `import` replaces the current database and needs `--replace`. `cards --help` and `cards <command> --help` list the rest of the options.
 
 ## Architecture
 
@@ -95,6 +97,8 @@ flowchart TD
   Book --> Migrate["Alembic migrations"]
   CLI --> Labels["Avery 5160 PDF"]
   Web --> Labels
+  CLI --> Backup["Database file"]
+  Backup --> DB
 ```
 
 | Piece | Role |
@@ -105,6 +109,7 @@ flowchart TD
 | `christmas_cards/database.py` | Resolves the SQLite URL and runs migrations up to head when the book opens. |
 | `alembic/` | Schema migrations. The first creates the tables. The second adds the archive flag and the received-year table. |
 | `christmas_cards/labels.py` | Places text on Avery 5160 cells with ReportLab. |
+| `christmas_cards/backup.py` | Copies the SQLite database to a file, and restores a file after checking that it is a Christmas Cards database. An older export is migrated after import. |
 | `christmas_cards/cli.py` | The `cards` command. |
 | `christmas_cards/web.py` | The Flask app, bound to `127.0.0.1`. Templates and CSS live in `christmas_cards/templates` and `christmas_cards/static`. |
 

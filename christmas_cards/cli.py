@@ -6,6 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from christmas_cards.backup import export_database, import_database
 from christmas_cards.book import AddressBook
 from christmas_cards.database import resolve_database_url
 from christmas_cards.domain import Contact, MailingAddress
@@ -33,6 +34,8 @@ def build_parser() -> argparse.ArgumentParser:
   cards labels --output labels.pdf
   cards return-address --name "Your Name" --line1 "1 Main St" --city Troy --region MI --postal 48083
   cards return-labels --output return-labels.pdf
+  cards export --output christmas-cards.db
+  cards import --input christmas-cards.db --replace
   cards serve
 """,
     )
@@ -83,6 +86,19 @@ def build_parser() -> argparse.ArgumentParser:
     return_labels.add_argument("--count", type=int, default=30)
     return_labels.add_argument("--skip", type=int, default=0)
     return_labels.set_defaults(handler=print_return_labels)
+
+    export = commands.add_parser("export", help="Save the address book to a database file")
+    export.add_argument("--output", "-o", required=True)
+    export.set_defaults(handler=export_book)
+
+    restore_file = commands.add_parser("import", help="Replace the address book from a database file")
+    restore_file.add_argument("--input", "-i", required=True)
+    restore_file.add_argument(
+        "--replace",
+        action="store_true",
+        help="Replace the current address book",
+    )
+    restore_file.set_defaults(handler=import_book)
 
     serve = commands.add_parser("serve", help="Open the address book in a browser")
     serve.add_argument("--port", type=int, default=8765)
@@ -241,6 +257,21 @@ def print_return_labels(args: argparse.Namespace) -> int:
     pdf = render_label_pdf([address.LabelLines] * count, skip=args.skip)
     _write_pdf(args.output, pdf)
     print(f"Wrote {count} return labels to {args.output}.")
+    return 0
+
+
+def export_book(args: argparse.Namespace) -> int:
+    export_database(open_book(), Path(args.output))
+    print(f"Wrote the address book to {args.output}.")
+    return 0
+
+
+def import_book(args: argparse.Namespace) -> int:
+    if not args.replace:
+        print("Pass --replace to replace the current address book.", file=sys.stderr)
+        return 1
+    import_database(open_book(), Path(args.input))
+    print("Imported the address book.")
     return 0
 
 

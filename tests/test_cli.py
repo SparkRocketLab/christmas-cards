@@ -127,3 +127,56 @@ def test_return_labels_require_a_saved_return_address(database_url, tmp_path, ca
     pdf = destination.read_bytes()
     assert pdf.startswith(b"%PDF")
     assert b"The Quinn Household" in pdf
+
+
+def test_export_and_import_round_trip_the_database(database_url, tmp_path, capsys):
+    assert main(
+        [
+            "add",
+            "--name",
+            "The Chen Family",
+            "--line1",
+            "48 Birch Ave",
+            "--city",
+            "Ann Arbor",
+            "--postal",
+            "48104",
+            "--year",
+            "2026",
+        ]
+    ) == 0
+    backup = tmp_path / "christmas-cards.db"
+    assert main(["export", "--output", str(backup)]) == 0
+    assert "Wrote" in capsys.readouterr().out
+    assert backup.read_bytes().startswith(b"SQLite format 3\x00")
+
+    assert main(
+        [
+            "add",
+            "--name",
+            "Zoe Abbot",
+            "--line1",
+            "9 Oak St",
+            "--city",
+            "Troy",
+            "--postal",
+            "48083",
+        ]
+    ) == 0
+    assert main(["import", "--input", str(backup)]) == 1
+    assert "replace" in capsys.readouterr().err.lower()
+
+    assert main(["import", "--input", str(backup), "--replace"]) == 0
+    assert "Imported" in capsys.readouterr().out
+    assert main(["list"]) == 0
+    listed = capsys.readouterr().out
+    assert "The Chen Family" in listed
+    assert "Zoe Abbot" not in listed
+
+
+def test_import_rejects_a_missing_file(database_url, tmp_path, capsys):
+    missing = tmp_path / "missing.db"
+    code = main(["import", "--input", str(missing), "--replace"])
+
+    assert code == 1
+    assert "missing.db" in capsys.readouterr().err
