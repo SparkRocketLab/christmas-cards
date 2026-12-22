@@ -4,7 +4,34 @@ A local address book for the people you send Christmas cards to. It stores names
 
 The app stays on your computer. Nothing is sent to a server.
 
-## Install
+## Desktop app
+
+Download the package for your computer from the project releases. GitHub Actions builds the macOS, Windows, and Linux packages. The Mac builds are ad-hoc signed on GitHub’s runners and do not use an Apple developer account.
+
+- macOS: open the `.dmg` and drag **Christmas Cards** to Applications. This build is ad-hoc signed, so the first launch on a downloaded copy is blocked. Try to open the app, then go to **System Settings > Privacy & Security**, scroll to Security, and click **Open Anyway**. Confirm with your password. After that, the app opens normally.
+- Windows: run the installer. If Setup says WebView2 is missing, install the Microsoft Edge WebView2 Runtime, then open Christmas Cards from the Start menu.
+- Linux: make the AppImage executable and run it. The window needs GTK 3 and WebKit2GTK. On Debian or Ubuntu: `sudo apt install gir1.2-gtk-3.0 gir1.2-webkit2-4.1`.
+
+The desktop app keeps the address book in your user folder:
+
+- macOS: `~/Library/Application Support/Christmas Cards/cards.db`
+- Windows: `%APPDATA%\Christmas Cards\cards.db`
+- Linux: `~/.local/share/christmas-cards/cards.db`
+
+Print labels and export a backup from the window; the app asks where to save the file. Import a backup from the Backup page the same way as in the browser.
+
+To build a package on the current computer:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[desktop,packaging]"
+python packaging/build.py
+```
+
+On Windows, activate with `.venv\Scripts\activate`. A Windows installer also needs [Inno Setup 6](https://jrsoftware.org/isinfo.php). A Linux AppImage needs `appimagetool` on `PATH`.
+
+## Install from source
 
 Python 3.11 or newer is required.
 
@@ -16,11 +43,17 @@ pip install -e ".[dev]"
 
 On Windows, activate the virtualenv with `.venv\Scripts\activate`.
 
-`pip install -e .` is enough if you do not need the tests. The `cards` command is installed either way.
+`pip install -e .` is enough if you do not need the tests. The `cards` command is installed either way. `pip install -e ".[desktop]"` also installs the native window, which you can open with `cards-desktop`.
 
 ## Run
 
-From the project directory:
+To open the native window from a source install:
+
+```bash
+cards-desktop
+```
+
+From the project directory, the browser version is:
 
 ```bash
 cards serve
@@ -116,6 +149,7 @@ flowchart TD
 | `christmas_cards/backup.py` | Copies the SQLite database to a file, and restores a file after checking that it is a Christmas Cards database. An older export is migrated after import. |
 | `christmas_cards/cli.py` | The `cards` command. |
 | `christmas_cards/web.py` | The Flask app, bound to `127.0.0.1`. Templates and CSS live in `christmas_cards/templates` and `christmas_cards/static`. |
+| `christmas_cards/desktop.py` | Opens the same pages in a native window and stores the packaged address book in the user data folder. |
 
 A contact's received years are rows in `received_years`, not a single yes/no flag. Archiving sets a flag and leaves the row in the database. The mailing list and label printing skip archived people.
 
