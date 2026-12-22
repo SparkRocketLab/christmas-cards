@@ -128,12 +128,15 @@ main { flex: 1; padding: 1.25rem 0 2rem; }
   flex-wrap: wrap;
 }
 .title-actions { display: flex; gap: 0.6rem; align-items: center; }
-#csv-dialog, #edit-dialog {
+#csv-dialog, #edit-dialog, #unsaved-dialog {
   border: 0;
   border-radius: 0.8rem;
   padding: 1.1rem 1.2rem 1.2rem;
   width: min(42rem, calc(100vw - 2rem));
   box-shadow: 0 16px 40px rgba(36, 28, 20, 0.2);
+}
+#unsaved-dialog {
+  width: min(28rem, calc(100vw - 2rem));
 }
 #edit-dialog {
   width: min(52rem, calc(100vw - 2rem));
@@ -144,8 +147,9 @@ main { flex: 1; padding: 1.25rem 0 2rem; }
 #csv-dialog {
   overscroll-behavior: contain;
 }
-#csv-dialog::backdrop, #edit-dialog::backdrop { background: rgba(36, 28, 20, 0.45); }
-#csv-dialog h2, #edit-dialog h2 { margin-bottom: 0.35rem; }
+#csv-dialog::backdrop, #edit-dialog::backdrop, #unsaved-dialog::backdrop { background: rgba(36, 28, 20, 0.45); }
+#csv-dialog h2, #edit-dialog h2, #unsaved-dialog h2 { margin-bottom: 0.35rem; }
+#unsaved-dialog .form-actions { margin-top: 1rem; flex-wrap: wrap; }
 .dialog-head {
   display: flex;
   justify-content: space-between;

@@ -10,6 +10,10 @@
 - A user-folder database for the packaged app: Application Support on macOS, `%APPDATA%` on Windows, and `~/.local/share/christmas-cards` on Linux.
 - Ad-hoc signing for the Mac app. A downloaded copy needs **System Settings > Privacy & Security > Open Anyway** on the first launch.
 
+### Changed
+
+- The edit popup saves with **Save Changes**. Closing it with the × asks whether to save when the address has unsaved changes.
+
 ## 0.1.0 — 2026-12-19
 
 ### Added

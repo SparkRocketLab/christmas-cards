@@ -426,7 +426,7 @@ if (exportButton && csvDialog) {
           <textarea id="notes" name="notes"></textarea>
         </label>
         <div class="form-actions">
-          <button class="primary" type="submit">Save address</button>
+          <button class="primary" type="submit">Save Changes</button>
           <button class="text-button" type="button" id="edit-cancel">Cancel</button>
         </div>
       </div>
@@ -440,6 +440,15 @@ if (exportButton && csvDialog) {
     </aside>
   </div>
 </dialog>
+<dialog id="unsaved-dialog" aria-labelledby="unsaved-dialog-title">
+  <h2 id="unsaved-dialog-title">Save changes?</h2>
+  <p class="lede">This address has unsaved changes.</p>
+  <div class="form-actions">
+    <button type="button" class="primary" id="unsaved-save">Save changes</button>
+    <button type="button" class="secondary" id="unsaved-discard">Don't save</button>
+    <button type="button" class="text-button" id="unsaved-keep">Keep editing</button>
+  </div>
+</dialog>
 <script src="{{ url_for('static', filename='form.js') }}"></script>
 <script>
 const editDialog = document.getElementById("edit-dialog");
@@ -447,7 +456,12 @@ const editForm = document.getElementById("address-form");
 const editErrors = document.getElementById("edit-errors");
 const editCancel = document.getElementById("edit-cancel");
 const editDismiss = document.getElementById("edit-dismiss");
+const unsavedDialog = document.getElementById("unsaved-dialog");
+const unsavedSave = document.getElementById("unsaved-save");
+const unsavedDiscard = document.getElementById("unsaved-discard");
+const unsavedKeep = document.getElementById("unsaved-keep");
 const scrollKey = "christmas-cards-scroll";
+let editorSnapshot = "";
 
 function showListToast(message) {
   if (typeof showToast === "function") {
@@ -526,6 +540,37 @@ function updatePersonRow(article, data) {
   if (restore) restore.setAttribute("aria-label", `Restore ${data.name}`);
 }
 
+function editorState() {
+  const yearsField = document.getElementById("years");
+  return JSON.stringify({
+    name: fieldValue("name"),
+    line1: fieldValue("line1"),
+    line2: fieldValue("line2"),
+    city: fieldValue("city"),
+    region: fieldValue("region"),
+    postal_code: fieldValue("postal_code"),
+    country: fieldValue("country"),
+    notes: fieldValue("notes"),
+    years: yearsField ? yearsField.value : "",
+  });
+}
+
+function editorHasChanges() {
+  return editorState() !== editorSnapshot;
+}
+
+function closeUnsavedDialog() {
+  if (unsavedDialog && unsavedDialog.open) unsavedDialog.close();
+}
+
+function requestCloseEditor() {
+  if (editorHasChanges()) {
+    if (unsavedDialog && !unsavedDialog.open) unsavedDialog.showModal();
+    return;
+  }
+  editDialog.close();
+}
+
 async function openEditor(contactId) {
   const response = await fetch(`/contacts/${contactId}/edit`, { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("edit failed");
@@ -535,6 +580,7 @@ async function openEditor(contactId) {
   fillAddressForm(data);
   editDialog.dataset.contactId = String(data.id);
   editDialog.dataset.originalName = data.name;
+  editorSnapshot = editorState();
   lockBackgroundScroll();
   editDialog.showModal();
   document.getElementById("name").focus();
@@ -563,9 +609,11 @@ if (editForm && editDialog) {
       });
       const data = await response.json();
       if (!response.ok) {
+        closeUnsavedDialog();
         showEditErrors(data.errors || ["The address could not be saved."]);
         return;
       }
+      closeUnsavedDialog();
       editDialog.close();
       const article = document.getElementById(`person-${data.id}`);
       if (article && data.name === editDialog.dataset.originalName) {
@@ -581,10 +629,24 @@ if (editForm && editDialog) {
     }
   });
   editCancel.addEventListener("click", () => editDialog.close());
-  editDismiss.addEventListener("click", () => editDialog.close());
+  editDismiss.addEventListener("click", requestCloseEditor);
+  editDialog.addEventListener("cancel", (event) => {
+    if (!editorHasChanges()) return;
+    event.preventDefault();
+    requestCloseEditor();
+  });
   editDialog.addEventListener("close", () => {
+    closeUnsavedDialog();
     unlockBackgroundScroll();
   });
+  if (unsavedDialog) {
+    unsavedSave.addEventListener("click", () => editForm.requestSubmit());
+    unsavedDiscard.addEventListener("click", () => {
+      closeUnsavedDialog();
+      editDialog.close();
+    });
+    unsavedKeep.addEventListener("click", closeUnsavedDialog);
+  }
 }
 
 restoreListScroll();

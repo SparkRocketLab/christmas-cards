@@ -77,7 +77,7 @@ Add someone with **Add someone**. A name is required. The street, city, and ZIP 
 
 - **Add 2026** (or whichever year it is) records this year on that row and does not move the page.
 - Other years are tags in the edit box. The box lists this year and the ten years before it, in order, and leaves out years already selected. Click a year to add it, or click the × on a tag to remove it.
-- The pencil opens that box on the list. Save or Cancel closes it and leaves the list where you had scrolled.
+- The pencil opens that box on the list. **Save Changes** or Cancel closes it and leaves the list where you had scrolled. If you close it with the × and something changed, it asks whether to save.
 - Click a year chip on the list to remove that year.
 
 The archive button takes someone off the mailing list. Open **Archived** to review those entries and restore one. There is no delete.

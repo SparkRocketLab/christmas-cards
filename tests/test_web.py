@@ -66,6 +66,9 @@ def test_add_edit_toggle_search_and_delete(client):
     assert "edit-link" in home
     assert 'id="edit-dismiss"' in home
     assert 'aria-label="Cancel editing"' in home
+    assert ">Save Changes<" in home
+    assert 'id="unsaved-dialog"' in home
+    assert "Save changes?" in home
 
     edit_form = client.get("/contacts/1/edit").get_data(as_text=True)
     assert 'value="The Chen Family"' in edit_form
@@ -389,6 +392,19 @@ def test_the_year_box_hides_years_that_are_already_selected(client):
     assert f'aria-label="Add {earlier}"' not in again
     assert f'aria-label="Add {latest}"' not in again
     assert f'aria-label="Add {latest - 1}"' in again
+
+
+def test_the_edit_popup_asks_before_discarding_unsaved_changes(client):
+    client.post("/contacts", data={"name": "Ada Quinn"})
+    page = client.get("/").get_data(as_text=True)
+
+    assert ">Save Changes<" in page
+    assert 'id="unsaved-dialog"' in page
+    assert "Save changes?" in page
+    assert 'id="unsaved-save"' in page
+    assert 'id="unsaved-discard"' in page
+    assert 'id="unsaved-keep"' in page
+    assert "Save address" not in page
 
 
 def test_csv_export_opens_from_the_list_and_quotes_commas(client):
