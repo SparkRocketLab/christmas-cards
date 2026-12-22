@@ -9,3 +9,7 @@ data/
 *.sqlite3
 *.pdf
 .DS_Store
+build/
+dist/
+packaging/linux/appimagetool
+packaging/icons/*.iconset/
