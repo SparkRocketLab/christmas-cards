@@ -136,7 +136,7 @@
               </form>
             {% else %}
               <form class="archive-form" method="post" action="{{ url_for('archive_contact', contact_id=contact.Id) }}">
-                <button class="icon-button" type="submit" aria-label="Archive {{ contact.Name }}" title="Archive">{{ box() }}</button>
+                <button class="icon-button danger" type="submit" aria-label="Archive {{ contact.Name }}" title="Archive">{{ box() }}</button>
               </form>
             {% endif %}
           </div>

@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Christmas Cards{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icon.png') }}" type="image/png">
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="{{ url_for('index') }}">
-        <span class="brand-mark" aria-hidden="true">C</span>
+        <img class="brand-mark" src="{{ url_for('static', filename='icon.png') }}" alt="" width="34" height="34">
         <span>
           <strong>Christmas Cards</strong>
           <small>Addresses and labels</small>

@@ -10,6 +10,24 @@ def test_empty_home_explains_the_label_stock(client):
     assert "Actual size" in body
 
 
+def test_home_page_shows_the_holly_icon(client):
+    body = client.get("/").get_data(as_text=True)
+
+    assert 'rel="icon"' in body
+    assert "icon.png" in body
+    assert 'class="brand-mark"' in body
+    assert "<img" in body
+    assert ">C</span>" not in body
+
+
+def test_favicon_returns_the_icon(client):
+    response = client.get("/favicon.ico")
+
+    assert response.status_code == 200
+    assert response.mimetype.startswith("image/")
+    assert response.data[:8] == b"\x89PNG\r\n\x1a\n" or response.data[:4] == b"\x00\x00\x01\x00"
+
+
 def test_add_edit_toggle_search_and_delete(client):
     created = client.post(
         "/contacts",

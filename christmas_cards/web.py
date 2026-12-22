@@ -9,7 +9,7 @@ from datetime import datetime
 from io import StringIO
 from pathlib import Path
 
-from flask import Flask, Response, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Flask, Response, abort, current_app, flash, redirect, render_template, request, send_from_directory, url_for
 
 from christmas_cards.backup import BACKUP_FILENAME, import_database, snapshot_bytes
 from christmas_cards.book import AddressBook
@@ -250,7 +250,7 @@ def create_app(database_url: str | None = None) -> Flask:
 
     @app.get("/favicon.ico")
     def favicon():
-        return "", 204
+        return send_from_directory(app.static_folder, "icon.png", mimetype="image/png")
 
     @app.errorhandler(404)
     def missing(_error):

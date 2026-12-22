@@ -13,6 +13,7 @@
 ### Changed
 
 - The edit popup saves with **Save Changes**. Closing it with the × asks whether to save when the address has unsaved changes.
+- The app icon is the holly envelope artwork. The window header, favicon, and colors follow that icon: burgundy header, holly-green actions, berry-red archive, and a cream page.
 
 ## 0.1.0 — 2026-12-19
 
