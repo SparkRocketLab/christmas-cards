@@ -1,5 +1,5 @@
 #define AppName "Christmas Cards"
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 #define AppExe "Christmas Cards.exe"
 
 [Setup]

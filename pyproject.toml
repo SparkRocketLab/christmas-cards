@@ -1,6 +1,6 @@
 [project]
 name = "christmas-cards"
-version = "0.1.0"
+version = "0.2.0"
 description = "Address book and printable labels for Christmas cards"
 requires-python = ">=3.11"
 dependencies = [

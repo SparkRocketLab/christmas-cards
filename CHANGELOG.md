@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-22
+
 ### Added
 
 - Year buttons in the edit box for this year and the ten years before it, leaving out years already selected.

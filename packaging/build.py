@@ -16,7 +16,7 @@ PACKAGING = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 BUILD = ROOT / "build"
 APP_NAME = "Christmas Cards"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 
 def main(argv: list[str] | None = None) -> int:
