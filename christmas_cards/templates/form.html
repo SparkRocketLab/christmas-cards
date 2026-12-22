@@ -41,23 +41,9 @@
           <input id="country" name="country" value="{{ draft.country }}" autocomplete="{{ 'country-name' if own_address else 'off' }}" placeholder="United States">
         </label>
         {% if show_card_fields %}
-          <div class="field">
-            <span id="years-label">Years a card arrived</span>
-            <div class="tag-box" role="group" aria-labelledby="years-label">
-              <div id="year-tag-list">
-                {% for year in draft.years.replace(";", ",").split(",") if year.strip() %}
-                  <span class="tag" data-year="{{ year.strip() }}">
-                    <span>{{ year.strip() }}</span>
-                    <button type="button" class="tag-remove" aria-label="Remove {{ year.strip() }}">×</button>
-                  </span>
-                {% endfor %}
-              </div>
-              <input id="year-entry" type="number" inputmode="numeric" min="{{ earliest_year }}" max="{{ current_year }}" step="1" placeholder="Add a year" aria-label="Add a year" autocomplete="off">
-              <button type="button" class="secondary year-add" id="year-add">Add</button>
-            </div>
-            <input type="hidden" id="years" name="years" value="{{ draft.years }}">
-          </div>
-          <p class="hint">Enter a year from {{ earliest_year }} through {{ current_year }}. Click × to remove it.</p>
+          {% with years_value=draft.years %}
+            {% include "_year_box.html" %}
+          {% endwith %}
           <label class="field" for="notes">Notes
             <textarea id="notes" name="notes">{{ draft.notes }}</textarea>
           </label>

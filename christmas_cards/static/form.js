@@ -64,6 +64,43 @@ function yearTag(year) {
   return tag;
 }
 
+function yearBounds() {
+  const box = document.querySelector(".tag-box");
+  return {
+    earliest: Number(box && box.dataset.earliest),
+    latest: Number(box && box.dataset.latest),
+  };
+}
+
+function yearChoice(year) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "year-choice";
+  button.dataset.year = String(year);
+  button.setAttribute("aria-label", `Add ${year}`);
+  button.textContent = String(year);
+  button.addEventListener("click", () => addYear(year));
+  return button;
+}
+
+function refreshYearChoices() {
+  const choices = document.getElementById("year-choices");
+  if (!choices) return;
+  const { earliest, latest } = yearBounds();
+  const selected = new Set(tagYears());
+  choices.replaceChildren();
+  for (let year = earliest; year <= latest; year += 1) {
+    if (!selected.has(year)) choices.append(yearChoice(year));
+  }
+}
+
+function addYear(year) {
+  const yearList = document.getElementById("year-tag-list");
+  if (!yearList || tagYears().includes(year)) return;
+  yearList.append(yearTag(year));
+  syncYearField();
+}
+
 function syncYearField() {
   const yearList = document.getElementById("year-tag-list");
   const yearsField = document.getElementById("years");
@@ -72,6 +109,7 @@ function syncYearField() {
   yearList.replaceChildren();
   years.forEach((year) => yearList.append(yearTag(year)));
   yearsField.value = years.join(", ");
+  refreshYearChoices();
 }
 
 function fillYearTags(text) {
@@ -86,33 +124,6 @@ function fillYearTags(text) {
     .filter(Boolean)
     .forEach((year) => yearList.append(yearTag(Number(year))));
   syncYearField();
-}
-
-function addYearFromEntry() {
-  const yearEntry = document.getElementById("year-entry");
-  if (!yearEntry) return;
-  const text = yearEntry.value.trim();
-  if (!text) return;
-  if (!/^\d{4}$/.test(text)) {
-    yearEntry.setCustomValidity("A card year must be a whole number.");
-    yearEntry.reportValidity();
-    return;
-  }
-  const year = Number(text);
-  const earliest = Number(yearEntry.min);
-  const latest = Number(yearEntry.max);
-  if (!Number.isInteger(year) || year < earliest || year > latest) {
-    yearEntry.setCustomValidity(`A card year must be from ${earliest} through ${latest}.`);
-    yearEntry.reportValidity();
-    return;
-  }
-  yearEntry.setCustomValidity("");
-  if (!tagYears().includes(year)) {
-    document.getElementById("year-tag-list").append(yearTag(year));
-    syncYearField();
-  }
-  yearEntry.value = "";
-  yearEntry.focus();
 }
 
 function fillAddressForm(data) {
@@ -135,35 +146,14 @@ function bindAddressForm() {
   refreshPreview();
 
   const yearList = document.getElementById("year-tag-list");
-  const yearEntry = document.getElementById("year-entry");
-  const yearAdd = document.getElementById("year-add");
-  if (!yearList || !yearEntry) return;
+  if (!yearList) return;
   yearList.querySelectorAll(".tag-remove").forEach((button) => {
     button.addEventListener("click", () => {
       button.closest(".tag").remove();
       syncYearField();
     });
   });
-  yearEntry.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === ",") {
-      event.preventDefault();
-      addYearFromEntry();
-    }
-  });
-  if (yearAdd) yearAdd.addEventListener("click", addYearFromEntry);
-  yearEntry.addEventListener("input", () => {
-    const digits = yearEntry.value.replace(/\D/g, "").slice(0, 4);
-    if (digits.length < 4) {
-      yearEntry.value = digits;
-      return;
-    }
-    const earliest = Number(yearEntry.min);
-    const latest = Number(yearEntry.max);
-    const year = Number(digits);
-    if (year > latest) yearEntry.value = String(latest);
-    else if (year < earliest) yearEntry.value = String(earliest);
-    else yearEntry.value = digits;
-  });
+  refreshYearChoices();
 }
 
 bindAddressForm();

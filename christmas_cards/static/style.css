@@ -430,15 +430,22 @@ button.secondary:hover { background: #e7f2ea; }
   padding: 0;
 }
 .tag-remove:hover { background: #cfe4d8; }
-#year-entry {
-  width: 6.5rem;
-  border: 0;
-  padding: 0.25rem 0.35rem;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+.year-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
-#year-entry:focus { outline: none; }
+.year-choice {
+  border: 1px solid #d9cdb8;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #3f382f;
+  padding: 0.2rem 0.65rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.92rem;
+}
+.year-choice:hover { background: #e7f2ea; color: #1e5c45; }
 .person-actions { display: flex; gap: 0.35rem; }
 .icon-button {
   width: 2.25rem;

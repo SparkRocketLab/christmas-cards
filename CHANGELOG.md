@@ -4,6 +4,7 @@
 
 ### Added
 
+- Year buttons in the edit box for this year and the ten years before it, leaving out years already selected.
 - A native desktop window, opened with `cards-desktop`.
 - Packaged builds for macOS, Windows, and Linux. GitHub Actions builds them on each push to `main`.
 - A user-folder database for the packaged app: Application Support on macOS, `%APPDATA%` on Windows, and `~/.local/share/christmas-cards` on Linux.

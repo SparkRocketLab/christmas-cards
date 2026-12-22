@@ -71,7 +71,8 @@ def test_add_edit_toggle_search_and_delete(client):
     assert 'value="The Chen Family"' in edit_form
     assert 'aria-label="Remove 2024"' in edit_form
     assert 'aria-label="Remove 2026"' in edit_form
-    assert 'placeholder="Add a year"' in edit_form
+    assert 'id="year-choices"' in edit_form
+    assert 'id="year-entry"' not in edit_form
     assert "<strong>The Chen Family</strong>" in edit_form
 
     edit_data = client.get("/contacts/1/edit", headers={"Accept": "application/json"})
@@ -326,9 +327,16 @@ def test_the_year_box_only_accepts_the_last_ten_years(client):
     latest = datetime.now().year
     earliest = latest - 10
     form = client.get("/contacts/new").get_data(as_text=True)
-    assert f'type="number"' in form
-    assert f'min="{earliest}"' in form
-    assert f'max="{latest}"' in form
+    assert 'id="year-entry"' not in form
+    assert 'id="year-choices"' in form
+    for year in range(earliest, latest + 1):
+        assert f'aria-label="Add {year}"' in form
+    assert f'aria-label="Add {earliest - 1}"' not in form
+    assert f'aria-label="Add {latest + 1}"' not in form
+
+    home = client.get("/").get_data(as_text=True)
+    assert 'id="year-choices"' in home
+    assert 'id="year-entry"' not in home
 
     for year in (latest + 1, earliest - 1):
         response = client.post(
@@ -343,6 +351,44 @@ def test_the_year_box_only_accepts_the_last_ten_years(client):
         )
         assert response.status_code == 400
         assert f"A card year must be from {earliest} through {latest}." in response.get_data(as_text=True)
+
+
+def test_the_year_box_hides_years_that_are_already_selected(client):
+    from datetime import datetime
+
+    latest = datetime.now().year
+    earlier = latest - 2
+    client.post(
+        "/contacts",
+        data={
+            "name": "The Chen Family",
+            "line1": "48 Birch Ave",
+            "city": "Ann Arbor",
+            "postal_code": "48104",
+            "years": f"{earlier}, {latest}",
+        },
+    )
+
+    form = client.get("/contacts/1/edit").get_data(as_text=True)
+    assert f'aria-label="Remove {earlier}"' in form
+    assert f'aria-label="Remove {latest}"' in form
+    assert f'aria-label="Add {earlier}"' not in form
+    assert f'aria-label="Add {latest}"' not in form
+    assert f'aria-label="Add {latest - 1}"' in form
+
+    rejected = client.post(
+        "/contacts",
+        data={
+            "name": "  ",
+            "years": f"{earlier}, {latest}",
+        },
+    )
+    again = rejected.get_data(as_text=True)
+    assert rejected.status_code == 400
+    assert f'aria-label="Remove {earlier}"' in again
+    assert f'aria-label="Add {earlier}"' not in again
+    assert f'aria-label="Add {latest}"' not in again
+    assert f'aria-label="Add {latest - 1}"' in again
 
 
 def test_csv_export_opens_from_the_list_and_quotes_commas(client):

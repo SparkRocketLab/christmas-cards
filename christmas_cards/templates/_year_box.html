@@ -1,0 +1,20 @@
+<div class="field">
+  <span id="years-label">Years a card arrived</span>
+  <div class="tag-box" role="group" aria-labelledby="years-label" data-earliest="{{ earliest_year }}" data-latest="{{ current_year }}">
+    <div id="year-tag-list">
+      {% for year in selected_years %}
+        <span class="tag" data-year="{{ year }}">
+          <span>{{ year }}</span>
+          <button type="button" class="tag-remove" aria-label="Remove {{ year }}">×</button>
+        </span>
+      {% endfor %}
+    </div>
+    <div id="year-choices" class="year-choices">
+      {% for year in year_choices %}
+        <button type="button" class="year-choice" data-year="{{ year }}" aria-label="Add {{ year }}">{{ year }}</button>
+      {% endfor %}
+    </div>
+  </div>
+  <input type="hidden" id="years" name="years" value="{{ years_value }}">
+</div>
+<p class="hint">Click a year to add it. Click × to remove it.</p>

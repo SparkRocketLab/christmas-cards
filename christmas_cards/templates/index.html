@@ -419,16 +419,9 @@ if (exportButton && csvDialog) {
         <label class="field" for="country">Country
           <input id="country" name="country" placeholder="United States">
         </label>
-        <div class="field">
-          <span id="years-label">Years a card arrived</span>
-          <div class="tag-box" role="group" aria-labelledby="years-label">
-            <div id="year-tag-list"></div>
-            <input id="year-entry" type="number" inputmode="numeric" min="{{ earliest_year }}" max="{{ current_year }}" step="1" placeholder="Add a year" aria-label="Add a year" autocomplete="off">
-            <button type="button" class="secondary year-add" id="year-add">Add</button>
-          </div>
-          <input type="hidden" id="years" name="years" value="">
-        </div>
-        <p class="hint">Enter a year from {{ earliest_year }} through {{ current_year }}. Click × to remove it.</p>
+        {% with years_value="" %}
+          {% include "_year_box.html" %}
+        {% endwith %}
         <label class="field" for="notes">Notes
           <textarea id="notes" name="notes"></textarea>
         </label>
@@ -562,8 +555,6 @@ if (editForm && editDialog) {
   editForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const scrollY = backgroundScrollLocked() ? lockedScrollY : window.scrollY;
-    const yearEntry = document.getElementById("year-entry");
-    if (yearEntry && yearEntry.value.trim()) addYearFromEntry();
     try {
       const response = await fetch(editForm.action, {
         method: "POST",
@@ -592,7 +583,6 @@ if (editForm && editDialog) {
   editCancel.addEventListener("click", () => editDialog.close());
   editDismiss.addEventListener("click", () => editDialog.close());
   editDialog.addEventListener("close", () => {
-    document.getElementById("year-entry").value = "";
     unlockBackgroundScroll();
   });
 }

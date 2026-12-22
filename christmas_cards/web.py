@@ -279,6 +279,8 @@ def render_index(error: str | None = None, status: int = 200, archived_view: boo
         card_years=card_years,
         current_year=current_year,
         earliest_year=current_year - 10,
+        selected_years=[],
+        year_choices=year_choices_for(""),
         total=len(everyone),
         received_count=received_count,
         error=error,
@@ -337,6 +339,8 @@ def render_contact_form(
         draft=draft or empty_draft(),
         preview_lines=preview_lines or [],
         cancel_url=cancel_url or url_for("index"),
+        selected_years=selected_years_from_text((draft or empty_draft()).get("years", "")),
+        year_choices=year_choices_for((draft or empty_draft()).get("years", "")),
         **card_year_bounds(),
     )
 
@@ -416,6 +420,29 @@ def years_from_text(text: str) -> tuple[int, ...]:
 def card_year_bounds() -> dict[str, int]:
     current_year = datetime.now().year
     return {"current_year": current_year, "earliest_year": current_year - 10}
+
+
+def selected_years_from_text(text: str) -> list[int]:
+    years: list[int] = []
+    seen: set[int] = set()
+    for part in re.split(r"[\s,;]+", (text or "").strip()):
+        if not part.isdigit():
+            continue
+        year = int(part)
+        if year not in seen:
+            years.append(year)
+            seen.add(year)
+    return sorted(years)
+
+
+def year_choices_for(text: str) -> list[int]:
+    bounds = card_year_bounds()
+    chosen = set(selected_years_from_text(text))
+    return [
+        year
+        for year in range(bounds["earliest_year"], bounds["current_year"] + 1)
+        if year not in chosen
+    ]
 
 
 def address_from_form(form) -> tuple[MailingAddress | None, list[str]]:
