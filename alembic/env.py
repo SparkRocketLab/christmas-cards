@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import os
 import sys
-from logging.config import fileConfig
 from pathlib import Path
 
 from alembic import context
@@ -11,12 +10,18 @@ from sqlalchemy import engine_from_config, pool
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+    bundle = str(Path(sys._MEIPASS))
+    if bundle not in sys.path:
+        sys.path.insert(0, bundle)
 
 from christmas_cards.models import Base
 
 config = context.config
 
 if config.config_file_name is not None:
+    from logging.config import fileConfig
+
     fileConfig(config.config_file_name)
 
 database_url = os.environ.get("CARDS_DATABASE_URL")
